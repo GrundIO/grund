@@ -28,8 +28,8 @@ Quick reference for all Grund CLI commands.
 |------|---------|
 | Stop all services | `grund down` |
 | Stop and keep data | `grund reset` |
-| Stop and delete data | `grund reset -v` |
-| Full cleanup | `grund reset -v --images` |
+| Stop and delete data | `grund reset --volumes` |
+| Full cleanup | `grund reset --volumes --images` |
 
 ## Visualizing Dependencies
 
@@ -109,7 +109,7 @@ grund down                    # End of day
 
 ### Fresh start (reset everything)
 ```bash
-grund reset -v                # Stop and delete data
+grund reset --volumes                # Stop and delete data
 grund up my-service           # Start fresh
 ```
 
