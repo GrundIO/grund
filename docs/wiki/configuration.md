@@ -31,6 +31,11 @@ services:
   <service-name>:
     repo: <git-url>       # Git repository URL
     path: <local-path>    # Local path to service directory
+
+# Optional: images for shared infrastructure
+infrastructure:
+  <postgres|mongodb|redis|localstack>:
+    image: <image-reference>
 ```
 
 ### Fields
@@ -41,6 +46,32 @@ services:
 | `services` | map | Yes | Map of service names to locations |
 | `services.<name>.repo` | string | No | Git repository URL for cloning |
 | `services.<name>.path` | string | Yes | Local filesystem path to service |
+| `infrastructure.<name>.image` | string | No | Image for `postgres`, `mongodb`, `redis` or `localstack` |
+
+### Infrastructure Images
+
+Pin the versions your team uses by committing them in `services.yaml`:
+
+```yaml
+infrastructure:
+  postgres:
+    image: postgres:17-alpine
+```
+
+| Name | Default |
+|------|---------|
+| `postgres` | `postgres:15-alpine` |
+| `mongodb` | `mongo:6` |
+| `redis` | `redis:7-alpine` |
+| `localstack` | `localstack/localstack:4.14.0` |
+
+LocalStack's `latest` image needs an auth token since March 2026, so the default is the
+last release that starts without one. Newer tags need a token, which Grund does not pass
+to LocalStack yet.
+
+Data volumes are kept across runs. After changing the PostgreSQL or MongoDB major
+version, run `grund reset --volumes` (this deletes local data), or the old data stops the
+new version from starting. An unknown name under `infrastructure` is an error.
 
 ### Example
 

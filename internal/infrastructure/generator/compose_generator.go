@@ -18,16 +18,25 @@ type ComposeGeneratorImpl struct {
 	tmpDir        string // ~/.grund/tmp
 	envResolver   ports.EnvironmentResolver
 	secretsLoader *SecretsLoader
+	images        map[string]string // infrastructure name -> image
 }
 
 // NewComposeGenerator creates a new compose generator
 // tmpDir should be ~/.grund/tmp
-func NewComposeGenerator(tmpDir string) ports.ComposeGenerator {
-	return &ComposeGeneratorImpl{
+func NewComposeGenerator(tmpDir string, opts ...Option) ports.ComposeGenerator {
+	g := &ComposeGeneratorImpl{
 		tmpDir:        tmpDir,
 		envResolver:   NewEnvironmentResolver(),
 		secretsLoader: NewSecretsLoader(),
+		images:        make(map[string]string, len(defaultInfrastructureImages)),
 	}
+	for name, image := range defaultInfrastructureImages {
+		g.images[name] = image
+	}
+	for _, opt := range opts {
+		opt(g)
+	}
+	return g
 }
 
 // ComposeFile represents a docker-compose.yaml structure
@@ -685,7 +694,7 @@ func (g *ComposeGeneratorImpl) addInfrastructureServices(compose *ComposeFile, i
 	// Add PostgreSQL
 	if infra.Postgres != nil {
 		compose.Services["postgres"] = ComposeService{
-			Image:         "postgres:15-alpine",
+			Image:         g.image("postgres"),
 			ContainerName: "grund-postgres",
 			Ports:         []string{"5432:5432"},
 			Environment: map[string]string{
@@ -708,7 +717,7 @@ func (g *ComposeGeneratorImpl) addInfrastructureServices(compose *ComposeFile, i
 	// Add MongoDB
 	if infra.MongoDB != nil {
 		compose.Services["mongodb"] = ComposeService{
-			Image:         "mongo:6",
+			Image:         g.image("mongodb"),
 			ContainerName: "grund-mongodb",
 			Ports:         []string{"27017:27017"},
 			Environment: map[string]string{
@@ -729,7 +738,7 @@ func (g *ComposeGeneratorImpl) addInfrastructureServices(compose *ComposeFile, i
 	// Add Redis
 	if infra.Redis != nil {
 		compose.Services["redis"] = ComposeService{
-			Image:         "redis:7-alpine",
+			Image:         g.image("redis"),
 			ContainerName: "grund-redis",
 			Ports:         []string{"6379:6379"},
 			Networks:      []string{"grund-network"},
@@ -756,7 +765,7 @@ func (g *ComposeGeneratorImpl) addInfrastructureServices(compose *ComposeFile, i
 		}
 
 		compose.Services["localstack"] = ComposeService{
-			Image:         "localstack/localstack:latest",
+			Image:         g.image("localstack"),
 			ContainerName: "grund-localstack",
 			Ports:         []string{"4566:4566"},
 			Environment: map[string]string{
