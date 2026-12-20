@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 
 	"github.com/GrundIO/grund/internal/application/ports"
 	"github.com/GrundIO/grund/internal/domain/service"
@@ -92,6 +94,13 @@ type ServiceRegistryDTO struct {
 	Version      string                     `yaml:"version"`
 	Services     map[string]ServiceEntryDTO `yaml:"services"`
 	PathDefaults PathDefaultsDTO            `yaml:"path_defaults"`
+	// Infrastructure holds per-infrastructure settings, keyed by name (postgres, localstack, ...)
+	Infrastructure map[string]InfrastructureSettingsDTO `yaml:"infrastructure,omitempty"`
+}
+
+// InfrastructureSettingsDTO holds settings for one kind of infrastructure.
+type InfrastructureSettingsDTO struct {
+	Image string `yaml:"image,omitempty"`
 }
 
 type ServiceEntryDTO struct {
@@ -101,4 +110,37 @@ type ServiceEntryDTO struct {
 
 type PathDefaultsDTO struct {
 	Base string `yaml:"base"`
+}
+
+// knownInfrastructure lists the names an image can be set for.
+var knownInfrastructure = []string{"postgres", "mongodb", "redis", "localstack"}
+
+// LoadInfrastructureImages reads image overrides from the services file:
+//
+//	infrastructure:
+//	  postgres:
+//	    image: postgres:17-alpine
+//
+// Keeping them in services.yaml lets a team commit the versions it uses.
+func LoadInfrastructureImages(servicesPath string) (map[string]string, error) {
+	data, err := os.ReadFile(servicesPath)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read services.yaml: %w", err)
+	}
+
+	var registry ServiceRegistryDTO
+	if err := yaml.Unmarshal(data, &registry); err != nil {
+		return nil, fmt.Errorf("failed to parse services.yaml: %w", err)
+	}
+
+	images := make(map[string]string)
+	for name, settings := range registry.Infrastructure {
+		if !slices.Contains(knownInfrastructure, name) {
+			return nil, fmt.Errorf("services.yaml: unknown infrastructure %q (known: %s)", name, strings.Join(knownInfrastructure, ", "))
+		}
+		if settings.Image != "" {
+			images[name] = settings.Image
+		}
+	}
+	return images, nil
 }
