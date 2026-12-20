@@ -13,6 +13,7 @@ import (
 // ServiceRegistryRepositoryImpl implements ServiceRegistryRepository
 type ServiceRegistryRepositoryImpl struct {
 	servicesPath string
+	baseDir      string // directory of the services file; relative service paths resolve against it
 	registry     *ServiceRegistryDTO
 }
 
@@ -28,8 +29,14 @@ func NewServiceRegistryRepository(servicesPath string) (ports.ServiceRegistryRep
 		return nil, fmt.Errorf("failed to parse services.yaml: %w", err)
 	}
 
+	absServicesPath, err := filepath.Abs(servicesPath)
+	if err != nil {
+		return nil, fmt.Errorf("failed to resolve services.yaml path: %w", err)
+	}
+
 	return &ServiceRegistryRepositoryImpl{
 		servicesPath: servicesPath,
+		baseDir:      filepath.Dir(absServicesPath),
 		registry:     &registry,
 	}, nil
 }
@@ -41,16 +48,26 @@ func (r *ServiceRegistryRepositoryImpl) GetServicePath(name service.ServiceName)
 		return "", fmt.Errorf("service %s not found in registry", name)
 	}
 
-	// Expand ~ to home directory
-	path := entry.Path
-	if len(path) > 0 && path[0] == '~' {
+	return r.resolvePath(entry.Path)
+}
+
+// resolvePath expands ~ to the home directory and resolves a relative path
+// against the directory of the services file, so a services.yaml committed in
+// a monorepo can use paths like ./services/api.
+func (r *ServiceRegistryRepositoryImpl) resolvePath(path string) (string, error) {
+	if path == "" {
+		return "", nil
+	}
+	if path[0] == '~' {
 		home, err := os.UserHomeDir()
 		if err != nil {
 			return "", fmt.Errorf("failed to get home directory: %w", err)
 		}
-		path = filepath.Join(home, path[2:])
+		return filepath.Join(home, path[1:]), nil
 	}
-
+	if !filepath.IsAbs(path) {
+		return filepath.Join(r.baseDir, path), nil
+	}
 	return path, nil
 }
 
@@ -58,9 +75,13 @@ func (r *ServiceRegistryRepositoryImpl) GetServicePath(name service.ServiceName)
 func (r *ServiceRegistryRepositoryImpl) GetAllServices() (map[service.ServiceName]ports.ServiceEntry, error) {
 	result := make(map[service.ServiceName]ports.ServiceEntry)
 	for name, entry := range r.registry.Services {
+		path, err := r.resolvePath(entry.Path)
+		if err != nil {
+			return nil, err
+		}
 		result[service.ServiceName(name)] = ports.ServiceEntry{
 			Repo: entry.Repo,
-			Path: entry.Path,
+			Path: path,
 		}
 	}
 	return result, nil

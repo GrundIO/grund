@@ -180,3 +180,98 @@ func TestServiceRegistryRepository_EmptyFile(t *testing.T) {
 		t.Errorf("Expected 0 services for empty file, got %d", len(services))
 	}
 }
+
+func TestServiceRegistryRepository_RelativePathResolvesAgainstServicesFile(t *testing.T) {
+	tmpDir := t.TempDir()
+	content := `version: "1"
+services:
+  api:
+    path: ./services/api
+  web:
+    path: ../web
+`
+	servicesPath := filepath.Join(tmpDir, "services.yaml")
+	if err := os.WriteFile(servicesPath, []byte(content), 0644); err != nil {
+		t.Fatalf("Failed to write services.yaml: %v", err)
+	}
+
+	repo, err := NewServiceRegistryRepository(servicesPath)
+	if err != nil {
+		t.Fatalf("NewServiceRegistryRepository() returned error: %v", err)
+	}
+
+	path, err := repo.GetServicePath("api")
+	if err != nil {
+		t.Fatalf("GetServicePath() returned error: %v", err)
+	}
+	if want := filepath.Join(tmpDir, "services", "api"); path != want {
+		t.Errorf("Expected path %q, got %q", want, path)
+	}
+
+	path, err = repo.GetServicePath("web")
+	if err != nil {
+		t.Fatalf("GetServicePath() returned error: %v", err)
+	}
+	if want := filepath.Join(filepath.Dir(tmpDir), "web"); path != want {
+		t.Errorf("Expected path %q, got %q", want, path)
+	}
+}
+
+func TestServiceRegistryRepository_RelativeServicesFilePath(t *testing.T) {
+	tmpDir := t.TempDir()
+	content := `version: "1"
+services:
+  api:
+    path: services/api
+`
+	if err := os.WriteFile(filepath.Join(tmpDir, "services.yaml"), []byte(content), 0644); err != nil {
+		t.Fatalf("Failed to write services.yaml: %v", err)
+	}
+	oldWd, err := os.Getwd()
+	if err != nil {
+		t.Fatalf("Getwd() returned error: %v", err)
+	}
+	if err := os.Chdir(tmpDir); err != nil {
+		t.Fatalf("Chdir() returned error: %v", err)
+	}
+	t.Cleanup(func() { _ = os.Chdir(oldWd) })
+
+	repo, err := NewServiceRegistryRepository("services.yaml")
+	if err != nil {
+		t.Fatalf("NewServiceRegistryRepository() returned error: %v", err)
+	}
+
+	path, err := repo.GetServicePath("api")
+	if err != nil {
+		t.Fatalf("GetServicePath() returned error: %v", err)
+	}
+	if !filepath.IsAbs(path) {
+		t.Errorf("Expected an absolute path, got %q", path)
+	}
+}
+
+func TestServiceRegistryRepository_GetAllServicesResolvesPaths(t *testing.T) {
+	tmpDir := t.TempDir()
+	content := `version: "1"
+services:
+  api:
+    path: ./services/api
+`
+	servicesPath := filepath.Join(tmpDir, "services.yaml")
+	if err := os.WriteFile(servicesPath, []byte(content), 0644); err != nil {
+		t.Fatalf("Failed to write services.yaml: %v", err)
+	}
+
+	repo, err := NewServiceRegistryRepository(servicesPath)
+	if err != nil {
+		t.Fatalf("NewServiceRegistryRepository() returned error: %v", err)
+	}
+
+	services, err := repo.GetAllServices()
+	if err != nil {
+		t.Fatalf("GetAllServices() returned error: %v", err)
+	}
+	if want := filepath.Join(tmpDir, "services", "api"); services["api"].Path != want {
+		t.Errorf("Expected path %q, got %q", want, services["api"].Path)
+	}
+}

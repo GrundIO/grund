@@ -68,6 +68,7 @@ services:
 
 - **Absolute paths**: Used as-is
 - **Relative paths**: Resolved relative to services.yaml location
+- **`~`**: Expanded to the home directory
 
 ---
 
