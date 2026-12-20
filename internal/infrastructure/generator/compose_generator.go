@@ -498,7 +498,8 @@ func (g *ComposeGeneratorImpl) addSingleService(compose *ComposeFile, svc *servi
 		DependsOn:     dependsOn,
 	}
 
-	// Set build or image
+	// Set build and/or image. With both, compose tags the build with the image name.
+	composeService.Image = svc.Image
 	if svc.Build != nil {
 		composeService.Build = &ComposeBuild{
 			Context:    svc.Build.Context,

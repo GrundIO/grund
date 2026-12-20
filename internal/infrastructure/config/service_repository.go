@@ -112,6 +112,7 @@ type ServiceInfoDTO struct {
 	Type   string          `yaml:"type"`
 	Port   int             `yaml:"port"`
 	Build  *BuildConfigDTO `yaml:"build,omitempty"`
+	Image  string          `yaml:"image,omitempty"`
 	Run    *RunConfigDTO   `yaml:"run,omitempty"`
 	Health HealthConfigDTO `yaml:"health"`
 	Hooks  *HooksDTO       `yaml:"hooks,omitempty"`
@@ -301,6 +302,7 @@ func (r *ServiceRepositoryImpl) toDomainService(dto ServiceConfigDTO, name servi
 		Type:         service.ServiceType(dto.Service.Type),
 		Port:         port,
 		Build:        build,
+		Image:        dto.Service.Image,
 		Run:          run,
 		Health:       health,
 		Dependencies: deps,
@@ -469,6 +471,8 @@ func (r *ServiceRepositoryImpl) toConfigDTO(svc *service.Service) ServiceConfigD
 	for i, dep := range svc.Dependencies.Services {
 		dto.Requires.Services[i] = dep.String()
 	}
+
+	dto.Service.Image = svc.Image
 
 	if svc.Build != nil {
 		dto.Service.Build = &BuildConfigDTO{

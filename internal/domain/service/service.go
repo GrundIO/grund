@@ -13,6 +13,7 @@ type Service struct {
 	Type         ServiceType
 	Port         Port
 	Build        *BuildConfig
+	Image        string // prebuilt image to run; with Build, the tag the build produces
 	Run          *RunConfig
 	Health       HealthConfig
 	Dependencies ServiceDependencies
@@ -99,8 +100,8 @@ func (s *Service) Validate() error {
 		return fmt.Errorf("service name is required")
 	}
 
-	if s.Build == nil && s.Run == nil {
-		return fmt.Errorf("either build or run configuration must be provided")
+	if s.Build == nil && s.Run == nil && s.Image == "" {
+		return fmt.Errorf("one of build, image or run configuration must be provided")
 	}
 
 	if s.Health.Endpoint == "" {
