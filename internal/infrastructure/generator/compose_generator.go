@@ -407,10 +407,13 @@ func (g *ComposeGeneratorImpl) generateService(svc *service.Service, envContext 
 		return "", fmt.Errorf("failed to create service directory: %w", err)
 	}
 
+	// Not external: a service with no infrastructure has no infrastructure file to create
+	// the network, so compose creates it here when missing and reuses it otherwise (all
+	// files run as one project).
 	compose := &ComposeFile{
 		Services: make(map[string]ComposeService),
 		Networks: map[string]ComposeNetwork{
-			"grund-network": {External: true, Name: "grund-network"},
+			"grund-network": {Driver: "bridge", Name: "grund-network"},
 		},
 	}
 
