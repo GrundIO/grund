@@ -47,7 +47,7 @@ grund logs -f                   # Follow all logs
 grund down                      # Stop all services
 grund restart <service>         # Restart specific service
 grund reset                     # Stop and clean up
-grund reset -v                  # Also remove volumes (data)
+grund reset --volumes           # Also remove volumes (data)
 ` + "```" + `
 
 ### Secrets
@@ -322,7 +322,7 @@ grund secrets list my-service
 grund config show my-service
 
 # 5. Nuclear option - reset everything
-grund reset -v
+grund reset --volumes
 grund up my-service
 ` + "```" + `
 
@@ -434,7 +434,7 @@ grund reset
 grund status  # Should show localstack as running
 
 # Reset and retry
-grund reset -v
+grund reset --volumes
 grund up my-service
 ` + "```" + `
 
@@ -458,7 +458,7 @@ grund down
 grund up my-service
 
 # For infrastructure changes, may need full reset
-grund reset -v
+grund reset --volumes
 grund up my-service
 ` + "```" + `
 

@@ -172,7 +172,7 @@ When you run `grund up notification-service`, Grund:
 grund down
 
 # Stop and remove data
-grund reset -v
+grund reset --volumes
 ```
 
 ## Features Demonstrated
