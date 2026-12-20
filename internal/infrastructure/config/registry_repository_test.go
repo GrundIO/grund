@@ -275,3 +275,72 @@ services:
 		t.Errorf("Expected path %q, got %q", want, services["api"].Path)
 	}
 }
+
+func writeServicesYaml(t *testing.T, content string) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "services.yaml")
+	if err := os.WriteFile(path, []byte(content), 0644); err != nil {
+		t.Fatalf("Failed to write services.yaml: %v", err)
+	}
+	return path
+}
+
+func TestLoadInfrastructureImages(t *testing.T) {
+	path := writeServicesYaml(t, `version: "1"
+services:
+  api:
+    path: ./api
+infrastructure:
+  postgres:
+    image: postgres:17-alpine
+  localstack:
+    image: localstack/localstack:4.13.1
+`)
+
+	images, err := LoadInfrastructureImages(path)
+	if err != nil {
+		t.Fatalf("LoadInfrastructureImages() returned error: %v", err)
+	}
+	want := map[string]string{
+		"postgres":   "postgres:17-alpine",
+		"localstack": "localstack/localstack:4.13.1",
+	}
+	if len(images) != len(want) {
+		t.Fatalf("images = %v, want %v", images, want)
+	}
+	for k, v := range want {
+		if images[k] != v {
+			t.Errorf("images[%q] = %q, want %q", k, images[k], v)
+		}
+	}
+}
+
+func TestLoadInfrastructureImages_NoSection(t *testing.T) {
+	path := writeServicesYaml(t, `version: "1"
+services:
+  api:
+    path: ./api
+`)
+
+	images, err := LoadInfrastructureImages(path)
+	if err != nil {
+		t.Fatalf("LoadInfrastructureImages() returned error: %v", err)
+	}
+	if len(images) != 0 {
+		t.Errorf("images = %v, want none", images)
+	}
+}
+
+func TestLoadInfrastructureImages_UnknownInfrastructure(t *testing.T) {
+	path := writeServicesYaml(t, `version: "1"
+services: {}
+infrastructure:
+  postgress:
+    image: postgres:17-alpine
+`)
+
+	_, err := LoadInfrastructureImages(path)
+	if err == nil || !strings.Contains(err.Error(), "postgress") {
+		t.Errorf("Expected an error naming 'postgress', got %v", err)
+	}
+}

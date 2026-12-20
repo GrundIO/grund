@@ -125,10 +125,10 @@ env:
 
 | Infrastructure | Container | Use Case |
 |---------------|-----------|----------|
-| PostgreSQL | `postgres:15-alpine` | Relational database |
-| MongoDB | `mongo:6` | Document database |
-| Redis | `redis:7-alpine` | Cache, pub/sub |
-| LocalStack | `localstack/localstack` | AWS services locally |
+| PostgreSQL | `postgres:15-alpine` (configurable) | Relational database |
+| MongoDB | `mongo:6` (configurable) | Document database |
+| Redis | `redis:7-alpine` (configurable) | Cache, pub/sub |
+| LocalStack | `localstack/localstack:4.14.0` (configurable) | AWS services locally |
 
 ### AWS Services (via LocalStack)
 

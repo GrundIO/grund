@@ -110,7 +110,11 @@ func NewContainerWithConfig(orchestrationRoot, servicesPath string, configResolv
 	)
 
 	// Initialize generators
-	composeGenerator := generator.NewComposeGenerator(grundTmpDir)
+	infraImages, err := config.LoadInfrastructureImages(servicesPath)
+	if err != nil {
+		return nil, err
+	}
+	composeGenerator := generator.NewComposeGenerator(grundTmpDir, generator.WithInfrastructureImages(infraImages))
 	envResolver := generator.NewEnvironmentResolver()
 
 	// Initialize tunnel manager
