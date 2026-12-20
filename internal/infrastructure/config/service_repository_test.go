@@ -337,3 +337,36 @@ env: {}
 		t.Error("expected continue_on_error true")
 	}
 }
+
+func TestServiceRepository_ParsesImage(t *testing.T) {
+	tmpDir := t.TempDir()
+	svcDir := filepath.Join(tmpDir, "image-service")
+	if err := os.MkdirAll(svcDir, 0755); err != nil {
+		t.Fatalf("Failed to create test directory: %v", err)
+	}
+	content := `version: "1"
+service:
+  name: image-service
+  type: java
+  port: 8080
+  image: ghcr.io/org/image-service:main
+  health:
+    endpoint: /health
+`
+	if err := os.WriteFile(filepath.Join(svcDir, "grund.yaml"), []byte(content), 0644); err != nil {
+		t.Fatalf("Failed to write test config: %v", err)
+	}
+
+	repo := NewServiceRepository(&mockRegistryRepo{paths: map[string]string{"image-service": svcDir}})
+
+	svc, err := repo.FindByName(service.ServiceName("image-service"))
+	if err != nil {
+		t.Fatalf("FindByName() returned error: %v", err)
+	}
+	if svc.Image != "ghcr.io/org/image-service:main" {
+		t.Errorf("Expected image 'ghcr.io/org/image-service:main', got %q", svc.Image)
+	}
+	if svc.Build != nil {
+		t.Errorf("Expected no build config, got %+v", svc.Build)
+	}
+}

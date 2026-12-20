@@ -121,6 +121,9 @@ service:
     dockerfile: <path-to-dockerfile>
     context: <build-context>
 
+  # OR a prebuilt image (alone, or with build to name the built image)
+  image: <image-reference>
+
   # OR for interpreted languages
   run:
     command: <run-command>
@@ -193,6 +196,21 @@ For compiled/containerized services.
 |-------|------|----------|-------------|
 | `dockerfile` | string | Yes | Path to Dockerfile |
 | `context` | string | Yes | Build context directory (usually `.`) |
+
+### Image
+
+Run a prebuilt image instead of building one, for example one published by CI:
+
+```yaml
+service:
+  name: api
+  port: 8080
+  image: ghcr.io/org/api:main
+```
+
+With `image` alone, Docker pulls the image if it isn't present locally; Grund does not
+build it. With both `image` and `build`, Grund builds and tags the result with `image`.
+One of `build`, `image` or `run` is required.
 
 ### Run Section
 

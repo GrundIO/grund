@@ -276,3 +276,20 @@ func TestServiceType_Constants(t *testing.T) {
 		t.Errorf("ServiceTypeNode = %q, want %q", ServiceTypeNode, "node")
 	}
 }
+
+func TestService_Validate_WithImageOnly(t *testing.T) {
+	port, _ := NewPort(8080)
+	svc := &Service{
+		Name:  "test-service",
+		Type:  ServiceTypeGo,
+		Port:  port,
+		Image: "ghcr.io/org/test-service:main",
+		Health: HealthConfig{
+			Endpoint: "/health",
+		},
+	}
+
+	if err := svc.Validate(); err != nil {
+		t.Errorf("Validate() returned error for valid service with image: %v", err)
+	}
+}
